@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper function: Kiểm tra user đã đăng nhập
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    // Helper function: Kiểm tra user đang truy cập dữ liệu của chính mình
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      // Chỉ cho phép user đọc/ghi dữ liệu của chính mình
+      allow read, write: if isOwner(userId);
+      
+      // Profile subcollection
+      match /profile/{document=**} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Contacts subcollection
+      match /contacts/{contactId} {
+        allow read, write: if isOwner(userId);
+      }
+      
+      // Checkins subcollection
+      match /checkins/{checkinId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
